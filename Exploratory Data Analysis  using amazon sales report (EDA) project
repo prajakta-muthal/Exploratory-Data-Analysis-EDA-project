@@ -1,0 +1,153 @@
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
+
+# 1.load dataset
+
+df = pd.read_csv(r"C:\Users\ADMIN\Downloads\archive\Amazon Sale Report.csv", low_memory=False)
+print("Dataset loaded successfully!")
+print("\nFirst 5 rows:")
+print(df.head())
+
+
+
+# 2.basic information
+
+print("dataset shape:")
+print(df.shape)
+
+print("\ncolumn names:")
+print(df.columns.tolist())
+
+print("\ndataset information:")
+df.info()
+
+print("\nstatistical summary:")
+print(df.describe())
+
+
+
+# 3.data cleaning
+
+df.columns = df.columns.str.strip()
+
+df = df.drop(columns=["index", "Unnamed: 22"], errors="ignore")
+
+df = df.drop_duplicates()
+
+df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce")
+df["Qty"] = pd.to_numeric(df["Qty"], errors="coerce")
+
+df["Date"] = pd.to_datetime(df["Date"], errors="coerce", format="mixed")
+
+print("\nmissing Values:")
+print(df.isnull().sum())
+
+print("\nduplicate Values:")
+print(df.duplicated().sum())
+
+
+
+# 4.sales overview
+
+print("\n sales overview ")
+
+print("Total Orders:")
+print(df["Order ID"].nunique())
+
+print("Total Quantity Sold:")
+print(df["Qty"].sum())
+
+print("Total Listed Order Amount:")
+print(df["Amount"].sum())
+
+
+
+# 5.category analysis
+print("\n category analysis ")
+
+category_sales = df.groupby("Category")["Amount"].sum().sort_values(ascending=False)
+print(category_sales)
+
+plt.figure(figsize=(9, 5))
+category_sales.plot(kind="bar")
+plt.title("Category-wise Sales Amount")
+plt.xlabel("Category")
+plt.ylabel("Amount")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig("category_sales.png")
+plt.show()
+
+
+
+# 6.order status analysis
+
+print("\norder status analysis")
+print(df["Status"].value_counts())
+plt.figure(figsize=(9, 5))
+sns.countplot(data=df, y="Status", order=df["Status"].value_counts().index)
+plt.title("order status distribution")
+plt.xlabel("number of orders")
+plt.tight_layout()
+plt.savefig("order_status.png")
+plt.show()
+
+
+# 7.monthly sales analysis
+
+print("\nmonthly sales analysis")
+df["month"] = df["Date"].dt.month_name()
+
+monthly_sales = df.groupby("month")["Amount"].sum()
+print(monthly_sales)
+
+plt.figure(figsize=(9, 5))
+monthly_sales.plot(kind="bar")
+plt.title("monthly sales analysis")
+plt.xlabel("month")
+plt.ylabel("amount")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig("monthly_sales.png")
+plt.show()
+
+# 8.top 10 states
+print("\nstate wise analysis")
+
+top_states = df["ship-state"].value_counts().head(10)
+print(top_states)
+
+plt.figure(figsize=(9, 5))
+top_states.plot(kind="bar", color="green")
+plt.title("top 10 states by orders")
+plt.xlabel("state")
+plt.ylabel("number of Orders")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig("top_states.png")
+plt.show()
+
+# 9.payment / fulfilment channel analysis
+print("\npayment analysis")
+
+print(df["Fulfilment"].value_counts())
+
+print("\nsales Channel:")
+print(df["Sales Channel"].value_counts())
+
+
+# 10. save final results
+
+os.makedirs("EDA_Results", exist_ok=True)
+
+df.to_csv("EDA_Results/cleaned_amazon_data.csv", index=False)
+
+category_sales.to_csv("EDA_Results/category_analysis.csv")
+monthly_sales.to_csv("EDA_Results/monthly_analysis.csv")
+top_states.to_csv("EDA_Results/state_analysis.csv")
+
+print("\nEDA TASK COMPLETED SUCCESSFULLY!")
+print("Results saved in EDA_Results folder.")
